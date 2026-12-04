@@ -1,0 +1,148 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 1262c0d..ef69c58 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -27,7 +27,7 @@
+         <activity android:name="com.winlator.MainActivity"
+             android:theme="@style/AppThemeDark"
+             android:exported="true"
+-            android:screenOrientation="sensor"
++            android:screenOrientation="sensorLandscape"
+             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN"/>
+diff --git a/app/src/main/java/com/winlator/MainActivity.java b/app/src/main/java/com/winlator/MainActivity.java
+index dd126b1..8ff2b45 100644
+--- a/app/src/main/java/com/winlator/MainActivity.java
++++ b/app/src/main/java/com/winlator/MainActivity.java
+@@ -10,6 +10,7 @@ import android.content.res.Configuration;
+ import android.net.Uri;
+ import android.os.Bundle;
+ import android.view.MenuItem;
++import android.view.View;
+ 
+ import androidx.annotation.IntRange;
+ import androidx.annotation.NonNull;
+@@ -40,6 +41,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
+     public static final byte EDIT_INPUT_CONTROLS_REQUEST_CODE = 3;
+     public static final byte OPEN_DIRECTORY_REQUEST_CODE = 4;
+     private DrawerLayout drawerLayout;
++    private boolean hasNavigationRail;
+     public final PreloaderDialog preloaderDialog = new PreloaderDialog(this);
+     private boolean editInputControls = false;
+     private int selectedProfileId;
+@@ -56,6 +58,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
+         drawerLayout = findViewById(R.id.DrawerLayout);
+         NavigationView navigationView = findViewById(R.id.NavigationView);
+         navigationView.setNavigationItemSelectedListener(this);
++        hasNavigationRail = "rail".equals(navigationView.getTag());
+ 
+         setSupportActionBar(findViewById(R.id.Toolbar));
+         ActionBar actionBar = getSupportActionBar();
+@@ -66,6 +69,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
+         Intent intent = getIntent();
+         editInputControls = intent.getBooleanExtra("edit_input_controls", false);
+         if (editInputControls) {
++            if (hasNavigationRail) navigationView.setVisibility(View.GONE);
+             selectedProfileId = intent.getIntExtra("selected_profile_id", 0);
+             actionBar.setHomeAsUpIndicator(R.drawable.icon_action_bar_back);
+             onNavigationItemSelected(navigationView.getMenu().findItem(R.id.menu_item_input_controls));
+@@ -172,7 +176,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
+                     BaseFileManagerFragment fileManagerFragment = (BaseFileManagerFragment)currentFragment;
+                     if (fileManagerFragment.onOptionsMenuClicked()) return true;
+                 }
+-                drawerLayout.openDrawer(GravityCompat.START);
++                if (!hasNavigationRail) drawerLayout.openDrawer(GravityCompat.START);
+             }
+             return true;
+         }
+@@ -213,7 +217,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
+             .replace(R.id.FLFragmentContainer, fragment)
+             .commit();
+ 
+-        drawerLayout.closeDrawer(GravityCompat.START);
++        if (!hasNavigationRail) drawerLayout.closeDrawer(GravityCompat.START);
+         currentFragment = fragment;
+     }
+ }
+\ No newline at end of file
+diff --git a/app/src/main/res/layout-land/main_activity.xml b/app/src/main/res/layout-land/main_activity.xml
+new file mode 100644
+index 0000000..16a3b9d
+--- /dev/null
++++ b/app/src/main/res/layout-land/main_activity.xml
+@@ -0,0 +1,43 @@
++<?xml version="1.0" encoding="utf-8"?>
++<androidx.drawerlayout.widget.DrawerLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:id="@+id/DrawerLayout"
++    android:fitsSystemWindows="true"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:orientation="horizontal">
++
++        <com.google.android.material.navigation.NavigationView
++            android:id="@+id/NavigationView"
++            android:tag="rail"
++            android:layout_width="184dp"
++            android:layout_height="match_parent"
++            android:background="?attr/colorSecondarySurface"
++            app:itemIconTint="?attr/colorAccent"
++            app:itemTextColor="?attr/colorPrimaryText"
++            app:menu="@menu/main_menu" />
++
++        <LinearLayout
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:orientation="vertical">
++
++            <androidx.appcompat.widget.Toolbar
++                android:id="@+id/Toolbar"
++                android:layout_width="match_parent"
++                android:layout_height="?actionBarSize"
++                app:title="@string/app_name" />
++
++            <FrameLayout
++                android:id="@+id/FLFragmentContainer"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent" />
++        </LinearLayout>
++    </LinearLayout>
++</androidx.drawerlayout.widget.DrawerLayout>
+diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
+index 54e20eb..307ca8e 100644
+--- a/app/src/main/res/values/styles.xml
++++ b/app/src/main/res/values/styles.xml
+@@ -39,16 +39,16 @@
+         <item name="progressBarIndeterminateImage">@drawable/progress_bar_indeterminate_light</item>
+     </style>
+     <style name="AppThemeDark" parent="@style/AppThemeBase">
+-        <item name="colorAccent">#0288d1</item>
+-        <item name="colorPrimary">#505963</item>
+-        <item name="colorPrimaryDark">#3f474f</item>
+-        <item name="colorControlNormal">#616161</item>
+-        <item name="colorPrimaryText">#fafafa</item>
+-        <item name="colorSecondaryText">#9e9e9e</item>
+-        <item name="colorPrimarySurface">#1b1e21</item>
+-        <item name="colorSecondarySurface">#2d3238</item>
+-        <item name="colorPrimaryVariant">#56677a</item>
+-        <item name="colorSecondaryVariant">#37424f</item>
++        <item name="colorAccent">#6ca8ff</item>
++        <item name="colorPrimary">#202a39</item>
++        <item name="colorPrimaryDark">#111824</item>
++        <item name="colorControlNormal">#8795a8</item>
++        <item name="colorPrimaryText">#f2f5fa</item>
++        <item name="colorSecondaryText">#a5b1c2</item>
++        <item name="colorPrimarySurface">#101722</item>
++        <item name="colorSecondarySurface">#182231</item>
++        <item name="colorPrimaryVariant">#a9c8f4</item>
++        <item name="colorSecondaryVariant">#33445b</item>
+         <item name="colorError">#ef5350</item>
+         <item name="popupMenuBackground">@drawable/content_dialog_background_dark</item>
+         <item name="toolboxBackground">@drawable/toolbox_dark</item>

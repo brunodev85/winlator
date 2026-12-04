@@ -1,0 +1,66 @@
+name: Experimental builds
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/2cce124c-winlator-for-entry-level']
+
+jobs:
+  box86-armhf:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM cross compiler
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-linux-gnueabihf binutils-arm-linux-gnueabihf cmake
+      - name: Build Linux ARMv7 Box86 (not an APK)
+        run: scripts/build-box86-armhf.sh artifacts/box86-armhf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-box86-linux-armhf
+          path: artifacts/box86-armhf
+          if-no-files-found: error
+
+  wine-x86:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install x86 Wine build dependencies
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y gcc-multilib g++-multilib gcc-mingw-w64-i686 \
+            make bison flex pkg-config gettext libx11-dev:i386 libxext-dev:i386 \
+            libfreetype-dev:i386 libfontconfig-dev:i386 libgnutls28-dev:i386 \
+            libasound2-dev:i386 libgl-dev:i386
+      - name: Build experimental Linux x86 Wine (not an APK)
+        run: JOBS=2 scripts/build-wine-x86.sh artifacts/wine-x86.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-wine-linux-x86
+          path: artifacts/wine-x86.tar.gz
+          if-no-files-found: error
+
+  landscape-arm64-apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android build tools
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;24.0.8215888' 'cmake;3.22.1'
+      - name: Apply landscape changes
+        run: scripts/apply-app-patch.sh
+      - name: Build ARM64 debug APK
+        working-directory: app
+        run: bash gradlew assembleDebug
+      - name: Verify APK ABI and contents
+        run: python3 scripts/check-apk.py app/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-landscape-arm64-debug
+          path: app/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

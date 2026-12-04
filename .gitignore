@@ -1,0 +1,4 @@
+# Locally built test artifacts; release binaries belong in external storage.
+/artifacts/
+__pycache__/
+*.pyc

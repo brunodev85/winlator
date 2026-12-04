@@ -55,3 +55,7 @@ Winlator is an Android application that lets you to run Windows (x86_64) applica
 
 Special thanks to all the developers involved in these projects.<br>
 Thank you to all the people who believe in this project.
+
+## Experimental landscape design and 32-bit port
+
+See [PORTING-32-BIT.md](PORTING-32-BIT.md) for the selected UI concept, the landscape patch, build instructions and the current 32-bit port status. **A working 32-bit Android APK is not available yet.**
