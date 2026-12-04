@@ -7,6 +7,29 @@ Windows version setting changes what applications see, not the underlying OS.
 The existing 64-bit Wine setup has Windows 7 and 10 compatibility settings and
 can run some 32-bit Windows programs through WoW64. Compatibility is not assured.
 
+## ARMv7 build path (experimental)
+
+The `Experimental ARMv7 APK` workflow builds only the 32-bit target from the
+community [Spektralnerd Winlator ARMv7 port](https://github.com/Spektralnerd/winlator-app/tree/armv7),
+pinned to commit `4bb18f892a400247a8f02dee78735d3fb114a633`. It uses that
+port's LGPL-2.1 source and scripts: cross-build ARMHF glibc, patched Box86,
+ALSA and graphics libraries; build custom i386 Wine and a Win32 prefix; check
+and assemble the runtime; fetch the official Android FluidSynth dependencies;
+then build an `armeabi-v7a` debug APK. The source and its license are fetched
+by `scripts/prepare-armv7-port.sh` into a separate build directory. This is a
+separate community source tree, not the original `app` submodule or the earlier
+landscape patch. The workflow checks ELF architecture and that key bundled
+assets match the staged 32-bit assets. It does not publish a release.
+
+This build path has not yet completed successfully in this repository or been
+tested on a phone. The upstream port uses a publicly available debug signing
+key: APKs are experimental, cannot be trusted as production releases, and may
+not update other Winlator installations. Back up data before testing. Runtime
+libraries and Wine are built by the workflow, not checked into this repository;
+third-party source and packages must be reviewed and their license notices
+retained before distributing binaries. An APK passing packaging checks does not
+prove Wine, a browser, a particular game or PowerVR acceleration works.
+
 ## What is here
 
 * `design/landscape-ui.png` is the selected concept, not a screenshot.

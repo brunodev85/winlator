@@ -1,0 +1,143 @@
+name: Experimental ARMv7 APK
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/2cce124c-winlator-for-entry-level']
+
+permissions:
+  contents: read
+
+jobs:
+  armhf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare pinned ARMv7 source
+        run: scripts/prepare-armv7-port.sh port
+      - name: Build ARMv7 rootfs libraries and Box86
+        run: |
+          set -o pipefail
+          mkdir -p port/armv7/work
+          docker run --rm -v "$PWD/port:/w" -w /w debian:bookworm \
+            bash armv7/scripts/ci-armhf.sh 2>&1 | tee port/armv7/work/armhf.log
+      - name: Report failure
+        if: failure()
+        run: test ! -f port/armv7/scripts/ci-report.sh || bash port/armv7/scripts/ci-report.sh port/armv7/work/armhf.log "ARMv7 libraries"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: armhf-stage
+          path: port/armv7/work/armhf-stage.tar
+          compression-level: 1
+          if-no-files-found: error
+          retention-days: 3
+
+  wine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare pinned ARMv7 source
+        run: scripts/prepare-armv7-port.sh port
+      - name: Build 32-bit Wine and Win32 prefix
+        run: |
+          set -o pipefail
+          mkdir -p port/armv7/work
+          docker run --rm -v "$PWD/port:/w" -w /w i386/debian:bookworm \
+            linux32 bash armv7/scripts/ci-wine.sh 2>&1 | tee port/armv7/work/wine.log
+      - name: Report failure
+        if: failure()
+        run: |
+          if test -f port/armv7/scripts/ci-report.sh; then
+            bash port/armv7/scripts/ci-report.sh port/armv7/work/wine.log "Wine build"
+            if test -f port/armv7/work/build/wine/make.log; then
+              bash port/armv7/scripts/ci-report.sh port/armv7/work/build/wine/make.log "Wine make" 60
+            fi
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wine-stage
+          path: port/armv7/work/wine-stage.tar
+          compression-level: 1
+          if-no-files-found: error
+          retention-days: 3
+
+  assemble:
+    needs: [armhf, wine]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare pinned ARMv7 source
+        run: scripts/prepare-armv7-port.sh port
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-stage'
+          path: stage-artifacts
+      - name: Assemble and verify ARMv7 runtime
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zstd file
+          mkdir -p port/armv7/work
+          tar -xf stage-artifacts/armhf-stage/armhf-stage.tar -C port/armv7/work
+          tar -xf stage-artifacts/wine-stage/wine-stage.tar -C port/armv7/work
+          bash port/armv7/scripts/assemble.sh 2>&1 | tee port/armv7/work/assemble.log
+      - name: Report failure
+        if: failure()
+        run: test ! -f port/armv7/scripts/ci-report.sh || bash port/armv7/scripts/ci-report.sh port/armv7/work/assemble.log "Runtime assembly"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: armv7-assets
+          path: port/armv7/work/out/armv7-assets.tar
+          compression-level: 1
+          if-no-files-found: error
+          retention-days: 3
+
+  apk:
+    needs: assemble
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare pinned ARMv7 source
+        run: scripts/prepare-armv7-port.sh port
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK dependencies
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;24.0.8215888' 'cmake;3.22.1' 'platforms;android-35'
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/24.0.8215888" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: armv7-assets
+          path: stage-assets
+      - name: Install ARMv7 runtime and MIDI libraries
+        run: |
+          mkdir -p port/app/src/armv7/assets
+          tar -xf stage-assets/armv7-assets.tar -C port/app/src/armv7/assets
+          cd port
+          bash armv7/scripts/fetch-fluidsynth.sh
+          test -f app/src/armv7/jniLibs/armeabi-v7a/libfluidsynth.so
+          sha256sum app/src/armv7/assets/graphics_driver/gladio-1.1.tzst | cut -c1-16 > app/src/armv7/assets/graphics_driver/gladio-1.1.id
+          sha256sum app/src/armv7/assets/rootfs_patches.tzst | cut -c1-16 > app/src/armv7/assets/rootfs_patches.id
+      - name: Build ARMv7 debug APK
+        run: |
+          set -o pipefail
+          cd port
+          mkdir -p out
+          bash ./gradlew --no-daemon --stacktrace assembleDebug -PwinlatorArch=armv7 2>&1 | tee out/gradle-armv7.log
+      - name: Report failure
+        if: failure()
+        run: test ! -f port/armv7/scripts/ci-report.sh || bash port/armv7/scripts/ci-report.sh port/out/gradle-armv7.log "ARMv7 APK"
+      - name: Verify APK libraries and staged runtime
+        run: python3 scripts/check-apk-armv7.py port/app/build/outputs/apk/debug/app-debug.apk port/app/src/armv7/assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-winlator-armv7-debug
+          path: port/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

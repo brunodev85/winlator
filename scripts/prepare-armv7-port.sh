@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Fetch the pinned community ARMv7 port into an empty build directory.
+# This is a separate source tree; it never changes the main app submodule.
+set -euo pipefail
+readonly REVISION=4bb18f892a400247a8f02dee78735d3fb114a633
+out=${1:-"$PWD/artifacts/armv7-port"}
+if [[ -e "$out" ]]; then
+    echo "Destination already exists: $out (use an empty, new path)" >&2
+    exit 1
+fi
+mkdir -p "$(dirname "$out")"
+git init -q "$out"
+git -C "$out" remote add origin https://github.com/Spektralnerd/winlator-app.git
+git -C "$out" fetch -q --depth 1 origin "$REVISION"
+git -C "$out" checkout -q --detach FETCH_HEAD
+[[ $(git -C "$out" rev-parse HEAD) == "$REVISION" ]] || { echo 'Unexpected port revision' >&2; exit 1; }
+echo "Prepared ARMv7 source at $out (commit $REVISION)."

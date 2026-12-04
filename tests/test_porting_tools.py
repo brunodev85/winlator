@@ -19,6 +19,9 @@ spec.loader.exec_module(check_android_abi)
 spec = importlib.util.spec_from_file_location('check_apk', ROOT / 'scripts/check-apk.py')
 check_apk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check_apk)
+spec = importlib.util.spec_from_file_location('check_apk_armv7', ROOT / 'scripts/check-apk-armv7.py')
+check_apk_armv7 = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(check_apk_armv7)
 
 
 class ElfChecks(unittest.TestCase):
@@ -115,6 +118,30 @@ class ApkChecks(unittest.TestCase):
                 apk.writestr('lib/armeabi-v7a/libwrong.so', arm64)
             with self.assertRaises(ValueError):
                 check_apk.check(path)
+
+
+class Armv7ApkChecks(unittest.TestCase):
+    def test_checks_architecture_and_exact_staged_assets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / 'app.apk'
+            assets = root / 'assets'
+            header = bytearray(64)
+            header[:6] = b'\x7fELF' + bytes((1, 1))
+            struct.pack_into('<H', header, 18, 40)
+            with ZipFile(path, 'w') as apk:
+                apk.writestr('AndroidManifest.xml', b'manifest')
+                for lib in check_apk_armv7.REQUIRED_LIBS:
+                    apk.writestr('lib/armeabi-v7a/' + lib, header)
+                for item in check_apk_armv7.REQUIRED_ASSETS:
+                    staged = assets / item
+                    staged.parent.mkdir(parents=True, exist_ok=True)
+                    staged.write_bytes(b'armv7-content')
+                    apk.writestr('assets/' + item, b'armv7-content')
+            check_apk_armv7.check(path, assets)
+            (assets / 'rootfs.tzst').write_bytes(b'wrong runtime')
+            with self.assertRaises(ValueError):
+                check_apk_armv7.check(path, assets)
 
 
 class PEChecks(unittest.TestCase):
