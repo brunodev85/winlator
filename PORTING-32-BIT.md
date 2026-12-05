@@ -26,7 +26,7 @@ The ARMHF library, Wine and runtime-assembly stages succeeded in run
 [47450065729](https://github.com/kushaladhikari982648-lgtm/winlator-for-entry-level/actions/runs/47450065729).
 The APK was built and its packaging checked in run
 [47453005210](https://github.com/kushaladhikari982648-lgtm/winlator-for-entry-level/actions/runs/47453005210).
-This does not establish that it works on a phone; it has not been tested on one. The upstream port uses a publicly available debug signing
+An updated build in [run 47471467266](https://github.com/kushaladhikari982648-lgtm/winlator-for-entry-level/actions/runs/47471467266) adds a fragment restoration fix for a reported startup crash. This does not establish that the fix works on a phone; it has not yet been retested on one. The upstream port uses a publicly available debug signing
 key: APKs are experimental, cannot be trusted as production releases, and may
 not update other Winlator installations. Back up data before testing. Runtime
 libraries and Wine are built by the workflow, not checked into this repository;
