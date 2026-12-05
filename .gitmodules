@@ -1,7 +1,7 @@
 [submodule "app"]
 	path = app
-	url = https://github.com/brunodev85/winlator-app
-	branch = main
+	url = https://github.com/suisuisui734-spec/winlator-app
+	branch = feature/multi-runtime-x64
 [submodule "vortek"]
 	path = vortek
 	url = https://github.com/brunodev85/vortek
