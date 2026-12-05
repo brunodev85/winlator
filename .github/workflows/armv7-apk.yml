@@ -34,13 +34,18 @@ jobs:
           github-token: ${{ github.token }}
       - name: Install ARMv7 runtime and MIDI libraries
         run: |
-          mkdir -p port/app/src/armv7/assets
-          tar -xf stage-assets/armv7-assets.tar -C port/app/src/armv7/assets
-          cd port
-          bash armv7/scripts/fetch-fluidsynth.sh
-          test -f app/src/armv7/jniLibs/armeabi-v7a/libfluidsynth.so
-          sha256sum app/src/armv7/assets/graphics_driver/gladio-1.1.tzst | cut -c1-16 > app/src/armv7/assets/graphics_driver/gladio-1.1.id
-          sha256sum app/src/armv7/assets/rootfs_patches.tzst | cut -c1-16 > app/src/armv7/assets/rootfs_patches.id
+          set -o pipefail
+          mkdir -p port/out
+          (
+            set -e
+            mkdir -p port/app/src/armv7/assets
+            tar -xf stage-assets/armv7-assets.tar -C port/app/src/armv7/assets
+            cd port
+            bash armv7/scripts/fetch-fluidsynth.sh
+            test -f app/src/armv7/jniLibs/armeabi-v7a/libfluidsynth.so
+            sha256sum app/src/armv7/assets/graphics_driver/gladio-1.1.tzst | cut -c1-16 > app/src/armv7/assets/graphics_driver/gladio-1.1.id
+            sha256sum app/src/armv7/assets/rootfs_patches.tzst | cut -c1-16 > app/src/armv7/assets/rootfs_patches.id
+          ) 2>&1 | tee port/out/install.log
       - name: Prefer Google repository for Android dependencies
         run: |
           python3 - <<'PY'
@@ -68,7 +73,12 @@ jobs:
           done
       - name: Report failure
         if: failure()
-        run: test ! -f port/armv7/scripts/ci-report.sh || bash port/armv7/scripts/ci-report.sh port/out/gradle-armv7.log "ARMv7 APK" 100
+        run: |
+          if test -f port/armv7/scripts/ci-report.sh; then
+            for log in port/out/install.log port/out/gradle-armv7.log; do
+              if test -f "$log"; then bash port/armv7/scripts/ci-report.sh "$log" "ARMv7 APK $(basename "$log")" 100; fi
+            done
+          fi
       - name: Verify APK libraries and staged runtime
         run: python3 scripts/check-apk-armv7.py port/app/build/outputs/apk/debug/app-debug.apk port/app/src/armv7/assets
       - name: Name debug APK
