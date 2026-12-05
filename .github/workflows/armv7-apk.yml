@@ -23,6 +23,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Test Pojav conversion with real JSON parser
+        run: |
+          git clone -q --depth 1 --branch 20240303 https://github.com/stleary/JSON-java.git json-java
+          test "$(git -C json-java rev-parse HEAD)" = f9b5587c87aaf02e4a5ed1991d48d6c05993624a
+          mkdir -p test-classes
+          javac -d test-classes json-java/src/main/java/org/json/*.java port/app/src/main/java/com/winlator/inputcontrols/PojavControlsImporter.java tests/java/PojavControlsImporterTest.java
+          java -cp test-classes PojavControlsImporterTest
       - name: Install Android SDK dependencies
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true

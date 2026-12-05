@@ -70,7 +70,7 @@ index 8dd564a..4b20641 100644
          final CPUListView cpuListView = view.findViewById(R.id.CPUListView);
          final CPUListView cpuListViewWoW64 = view.findViewById(R.id.CPUListViewWoW64);
 diff --git a/app/src/main/java/com/winlator/InputControlsFragment.java b/app/src/main/java/com/winlator/InputControlsFragment.java
-index 18c2599..49d4012 100644
+index 18c2599..ab177f4 100644
 --- a/app/src/main/java/com/winlator/InputControlsFragment.java
 +++ b/app/src/main/java/com/winlator/InputControlsFragment.java
 @@ -24,6 +24,7 @@ import android.widget.TextView;
@@ -126,7 +126,7 @@ index 18c2599..49d4012 100644
                  if (importProfileCallback != null) importProfileCallback.call(importedProfile);
 +                if (converted != null) {
 +                    new AlertDialog.Builder(getContext()).setTitle("Pojav layout imported")
-+                        .setMessage("Converted editable buttons and WASD sticks. Skipped " + converted.skipped + " controls; " + converted.approximated + " needed approximate positions or bindings. Drawers, launcher actions and some expressions are not supported. Open the editor to review positions and bindings. MJ layouts are supported only if they use this Pojav format.")
++                        .setMessage("Converted editable buttons and WASD sticks. Skipped " + converted.skipped + " controls; " + converted.approximated + " needed approximate positions or bindings. Sizes, styles and joystick behavior are approximations. Drawers, launcher actions and some expressions are not supported. Open the editor to review positions and bindings. MJ layouts are supported only if they use this Pojav format.")
 +                        .setPositiveButton(android.R.string.ok, null).show();
 +                }
              }
@@ -279,10 +279,10 @@ index 901c068..53941d7 100644
  
 diff --git a/app/src/main/java/com/winlator/inputcontrols/PojavControlsImporter.java b/app/src/main/java/com/winlator/inputcontrols/PojavControlsImporter.java
 new file mode 100644
-index 0000000..49480d4
+index 0000000..676cca6
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/inputcontrols/PojavControlsImporter.java
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,140 @@
 +package com.winlator.inputcontrols;
 +
 +import org.json.JSONArray;
@@ -303,6 +303,9 @@ index 0000000..49480d4
 +        JSONArray sticks = source.optJSONArray("mJoystickDataList");
 +        JSONArray drawers = source.optJSONArray("mDrawerDataList");
 +        if (buttons == null) throw new JSONException("Unsupported layout: missing mControlDataList");
++        int version = source.optInt("version", -1);
++        if (version < 3 || version > 8) throw new JSONException("Only Pojav format versions 3–8 are supported");
++        if (screenWidth <= 0 || screenHeight <= 0 || density <= 0 || Float.isNaN(density) || Float.isInfinite(density)) throw new JSONException("Invalid screen dimensions");
 +        int total = buttons.length() + (sticks == null ? 0 : sticks.length()) + (drawers == null ? 0 : drawers.length());
 +        if (total > MAX_ELEMENTS) throw new JSONException("Too many controls");
 +        Result result = new Result();
@@ -324,7 +327,7 @@ index 0000000..49480d4
 +                    if (keys == null || keys.length() > 4) { result.skipped++; continue; }
 +                    for (int j = 0; j < keys.length(); j++) {
 +                        int code = keys.optInt(j, -1);
-+                        if (code == -1) continue; // GLFW unknown / unused slot
++                        if (code == -1 || code == 0) continue; // unused slot or unsupported keyboard action
 +                        String binding = glfw(code);
 +                        if (binding == null) lostKey = true; else bindings.put(binding);
 +                    }
