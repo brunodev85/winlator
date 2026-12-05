@@ -18,4 +18,7 @@ git -C "$out" checkout -q --detach FETCH_HEAD
 patch="$root/patches/armv7-fragment-restoration.patch"
 git -C "$out" apply --check "$patch"
 git -C "$out" apply "$patch"
-echo "Prepared ARMv7 source at $out (commit $REVISION, fragment restoration fix applied)."
+patch="$root/patches/armv7-controls-presets.patch"
+git -C "$out" apply --check "$patch"
+git -C "$out" apply "$patch"
+echo "Prepared ARMv7 source at $out (commit $REVISION, fragment fix and controls/presets applied)."
