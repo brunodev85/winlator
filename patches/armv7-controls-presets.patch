@@ -456,6 +456,20 @@ index 33a8c66..ac8a732 100644
          <Spinner
              style="@style/ComboBox"
              android:layout_width="match_parent"
+diff --git a/app/src/main/res/layout/input_controls_fragment.xml b/app/src/main/res/layout/input_controls_fragment.xml
+index e7c1c1b..ea7f527 100644
+--- a/app/src/main/res/layout/input_controls_fragment.xml
++++ b/app/src/main/res/layout/input_controls_fragment.xml
+@@ -13,3 +13,9 @@
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginBottom="8dp"
++            android:text="Create or duplicate a profile, then open Controls Editor to add and customize buttons, sticks and more. Import accepts Winlator .icp and partially converts Pojav v3–v8 JSON layouts." />
++
+         <TextView
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
 diff --git a/app/src/main/res/layout/wined3d_config_dialog.xml b/app/src/main/res/layout/wined3d_config_dialog.xml
 index 0b6e210..6bcfe42 100644
 --- a/app/src/main/res/layout/wined3d_config_dialog.xml

@@ -43,6 +43,8 @@ jobs:
           run-id: 47450065729
           github-token: ${{ github.token }}
       - name: Install ARMv7 runtime and MIDI libraries
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
           mkdir -p port/out
@@ -103,7 +105,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "armv7-test-${GITHUB_RUN_ID}" Winlator-11.2-ARMv7-experimental-debug.apk \
+          gh release create "armv7-test-${GITHUB_RUN_ID}" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'Experimental Winlator ARMv7 debug build - fragment restoration fix' \
-            --notes 'Experimental 32-bit build from the pinned community ARMv7 port. Debug-signed with a public key; not a production release. Fixes fragment restoration crash and handles missing legacy fragment arguments. Not yet tested on your phone. Back up existing Winlator data before installing. Source: https://github.com/Spektralnerd/winlator-app/tree/4bb18f892a400247a8f02dee78735d3fb114a633'
+            --title 'Experimental Winlator ARMv7 debug build - controls and presets' \
+            --notes 'Experimental debug-signed ARMv7 build. Adds partial Pojav layout conversion and gameplay presets; includes the fragment restoration fix. Untested on the target phone. Back up existing Winlator data. GPU identities do not add hardware. Source: https://github.com/Spektralnerd/winlator-app/tree/4bb18f892a400247a8f02dee78735d3fb114a633'
+          for attempt in 1 2 3; do
+            if gh release upload "armv7-test-${GITHUB_RUN_ID}" Winlator-11.2-ARMv7-experimental-debug.apk --repo "$GITHUB_REPOSITORY" --clobber; then exit 0; fi
+            sleep "$((attempt * 15))"
+          done
+          exit 1
