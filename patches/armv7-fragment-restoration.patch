@@ -1,0 +1,171 @@
+diff --git a/app/proguard-rules.pro b/app/proguard-rules.pro
+index 1237350..a8206e7 100644
+--- a/app/proguard-rules.pro
++++ b/app/proguard-rules.pro
+@@ -16,4 +16,9 @@
+ #   public *;
+ #}
+ 
+--dontobfuscate
+\ No newline at end of file
++-dontobfuscate
++
++# FragmentManager recreates these classes by their public no-argument constructors.
++-keep public class com.winlator.ContainerFileManagerFragment { public <init>(); }
++-keep public class com.winlator.InputControlsFragment { public <init>(); }
++-keep public class com.winlator.ContainerDetailFragment { public <init>(); }
+diff --git a/app/src/main/java/com/winlator/ContainerDetailFragment.java b/app/src/main/java/com/winlator/ContainerDetailFragment.java
+index 5e269e4..8dd564a 100644
+--- a/app/src/main/java/com/winlator/ContainerDetailFragment.java
++++ b/app/src/main/java/com/winlator/ContainerDetailFragment.java
+@@ -74,22 +74,25 @@ import java.util.List;
+ 
+ public class ContainerDetailFragment extends Fragment {
+     private ContainerManager manager;
+-    private final int containerId;
++    private static final String ARG_CONTAINER_ID = "container_id";
++    private int containerId;
+     private Container container;
+     private PreloaderDialog preloaderDialog;
+     private Callback<String> openDirectoryCallback;
+ 
+-    public ContainerDetailFragment() {
+-        this(0);
+-    }
++    public ContainerDetailFragment() {}
+ 
+     public ContainerDetailFragment(int containerId) {
+-        this.containerId = containerId;
++        Bundle args = new Bundle();
++        args.putInt(ARG_CONTAINER_ID, containerId);
++        setArguments(args);
+     }
+ 
+     @Override
+     public void onCreate(@Nullable Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
++        Bundle args = getArguments();
++        containerId = args != null ? args.getInt(ARG_CONTAINER_ID, 0) : 0;
+         setHasOptionsMenu(false);
+         preloaderDialog = new PreloaderDialog(getActivity());
+     }
+diff --git a/app/src/main/java/com/winlator/ContainerFileManagerFragment.java b/app/src/main/java/com/winlator/ContainerFileManagerFragment.java
+index 872621b..7b89b78 100644
+--- a/app/src/main/java/com/winlator/ContainerFileManagerFragment.java
++++ b/app/src/main/java/com/winlator/ContainerFileManagerFragment.java
+@@ -43,30 +43,66 @@ import java.util.concurrent.Executor;
+ import java.util.concurrent.Executors;
+ 
+ public class ContainerFileManagerFragment extends BaseFileManagerFragment<FileInfo> {
+-    private final int containerId;
+-    private String startPath;
++    private static final String ARG_CONTAINER_ID = "container_id";
++    private static final String ARG_START_PATH = "start_path";
++    private static final String STATE_CURRENT_PATH = "current_path";
+     private Container container;
++    private String pendingDosPath;
++
++    // FragmentManager calls this constructor when restoring a saved activity.
++    public ContainerFileManagerFragment() {}
+ 
+     public ContainerFileManagerFragment(int containerId) {
+         this(containerId, null);
+     }
+ 
+     public ContainerFileManagerFragment(int containerId, String startPath) {
+-        this.containerId = containerId;
+-        this.startPath = startPath;
++        Bundle args = new Bundle();
++        args.putInt(ARG_CONTAINER_ID, containerId);
++        args.putString(ARG_START_PATH, startPath);
++        setArguments(args);
+     }
+ 
+     @Override
+     public void onCreate(@Nullable Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
+ 
+-        container = manager.getContainerById(containerId);
++        Bundle args = getArguments();
++        int containerId = args != null ? args.getInt(ARG_CONTAINER_ID, 0) : 0;
++        container = containerId > 0 ? manager.getContainerById(containerId) : null;
+         viewStyle = ViewStyle.valueOf(preferences.getString("container_file_manager_view_style", "GRID"));
+-        
+-        if (startPath != null) {
+-            setCurrentWorkingPath(WineUtils.unixToDOSPath(startPath, container));
+-            startPath = null;
++
++        if (container != null) {
++            if (savedInstanceState != null && savedInstanceState.containsKey(STATE_CURRENT_PATH)) {
++                pendingDosPath = savedInstanceState.getString(STATE_CURRENT_PATH);
++            }
++            else if (args != null && args.getString(ARG_START_PATH) != null) {
++                pendingDosPath = WineUtils.unixToDOSPath(args.getString(ARG_START_PATH), container);
++            }
++        }
++    }
++
++    @Override
++    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
++        // Older app versions saved this fragment without arguments. Also handle
++        // containers deleted while the app was stopped, without opening another one.
++        if (container == null) {
++            if (getActivity() instanceof MainActivity) {
++                ((MainActivity)getActivity()).showFragment(new ContainersFragment());
++            }
++            return;
++        }
++        if (pendingDosPath != null && !pendingDosPath.isEmpty()) {
++            setCurrentWorkingPath(pendingDosPath);
++            pendingDosPath = null;
+         }
++        super.onViewCreated(view, savedInstanceState);
++    }
++
++    @Override
++    public void onSaveInstanceState(@NonNull Bundle outState) {
++        super.onSaveInstanceState(outState);
++        if (container != null) outState.putString(STATE_CURRENT_PATH, getCurrentWorkingPath());
+     }
+ 
+     @Override
+@@ -191,7 +227,8 @@ public class ContainerFileManagerFragment extends BaseFileManagerFragment<FileIn
+ 
+     private void updateActionBarTitle() {
+         AppCompatActivity activity = (AppCompatActivity)getActivity();
+-        ActionBar actionBar = activity.getSupportActionBar();
++        ActionBar actionBar = activity != null ? activity.getSupportActionBar() : null;
++        if (actionBar == null) return;
+ 
+         if (!folderStack.isEmpty()) {
+             actionBar.setHomeAsUpIndicator(R.drawable.icon_action_bar_back);
+diff --git a/app/src/main/java/com/winlator/InputControlsFragment.java b/app/src/main/java/com/winlator/InputControlsFragment.java
+index c815c59..18c2599 100644
+--- a/app/src/main/java/com/winlator/InputControlsFragment.java
++++ b/app/src/main/java/com/winlator/InputControlsFragment.java
+@@ -53,16 +53,23 @@ public class InputControlsFragment extends Fragment {
+     private ControlsProfile currentProfile;
+     private Runnable updateLayout;
+     private Callback<ControlsProfile> importProfileCallback;
+-    private final int selectedProfileId;
++    private static final String ARG_SELECTED_PROFILE_ID = "selected_profile_id";
++    private int selectedProfileId;
++
++    public InputControlsFragment() {}
+ 
+     public InputControlsFragment(int selectedProfileId) {
+-        this.selectedProfileId = selectedProfileId;
++        Bundle args = new Bundle();
++        args.putInt(ARG_SELECTED_PROFILE_ID, selectedProfileId);
++        setArguments(args);
+     }
+ 
+     @Override
+     public void onCreate(@Nullable Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
+         setHasOptionsMenu(false);
++        Bundle args = getArguments();
++        selectedProfileId = args != null ? args.getInt(ARG_SELECTED_PROFILE_ID, 0) : 0;
+         manager = new InputControlsManager(getContext());
+     }
+ 

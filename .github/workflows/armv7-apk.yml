@@ -1,6 +1,8 @@
 name: ARMv7 APK from built runtime
 on:
   workflow_dispatch:
+  push:
+    branches: ['arena/2cce124c-winlator-for-entry-level']
 
 permissions:
   contents: write
@@ -14,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Prepare pinned ARMv7 source
         run: scripts/prepare-armv7-port.sh port
+      - name: Check fragment restoration fix
+        run: ARMV7_SOURCE_DIR="$PWD/port" python3 -m unittest discover -s tests -v
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -93,5 +97,5 @@ jobs:
         run: |
           gh release create "armv7-test-${GITHUB_RUN_ID}" Winlator-11.2-ARMv7-experimental-debug.apk \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'Experimental Winlator ARMv7 debug build' \
-            --notes 'Experimental 32-bit build from the pinned community ARMv7 port. Debug-signed with a public key; not a production release. Not tested on your phone. Back up existing Winlator data before installing. Source: https://github.com/Spektralnerd/winlator-app/tree/4bb18f892a400247a8f02dee78735d3fb114a633'
+            --title 'Experimental Winlator ARMv7 debug build - fragment restoration fix' \
+            --notes 'Experimental 32-bit build from the pinned community ARMv7 port. Debug-signed with a public key; not a production release. Fixes fragment restoration crash and handles missing legacy fragment arguments. Not yet tested on your phone. Back up existing Winlator data before installing. Source: https://github.com/Spektralnerd/winlator-app/tree/4bb18f892a400247a8f02dee78735d3fb114a633'

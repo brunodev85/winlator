@@ -1,4 +1,5 @@
 import importlib.util
+import os
 import struct
 import tempfile
 import unittest
@@ -176,6 +177,32 @@ class LandscapePatch(unittest.TestCase):
         self.assertIsNotNone(rail)
         self.assertEqual(rail.get(android + 'tag'), 'rail')
         self.assertEqual(rail.get(android + 'layout_width'), '184dp')
+
+
+class FragmentRestorationChecks(unittest.TestCase):
+    def test_fragment_constructors_and_arguments_when_port_is_prepared(self):
+        path = os.environ.get('ARMV7_SOURCE_DIR')
+        if not path:
+            self.skipTest('set ARMV7_SOURCE_DIR to the prepared source tree')
+        root = Path(path) / 'app/src/main/java/com/winlator'
+        for name, key in (
+            ('ContainerFileManagerFragment', 'ARG_CONTAINER_ID'),
+            ('ContainerDetailFragment', 'ARG_CONTAINER_ID'),
+            ('InputControlsFragment', 'ARG_SELECTED_PROFILE_ID'),
+        ):
+            source = (root / (name + '.java')).read_text()
+            self.assertIn('public ' + name + '() {}', source)
+            self.assertIn('setArguments(args)', source)
+            self.assertIn('getArguments()', source)
+            self.assertIn(key, source)
+        file_manager = (root / 'ContainerFileManagerFragment.java').read_text()
+        self.assertIn('if (container == null)', file_manager)
+        self.assertIn('showFragment(new ContainersFragment())', file_manager)
+        self.assertIn('outState.putString(STATE_CURRENT_PATH, getCurrentWorkingPath())', file_manager)
+        self.assertIn('savedInstanceState.getString(STATE_CURRENT_PATH)', file_manager)
+        rules = (Path(path) / 'app/proguard-rules.pro').read_text()
+        for name in ('ContainerFileManagerFragment', 'ContainerDetailFragment', 'InputControlsFragment'):
+            self.assertIn('-keep public class com.winlator.' + name + ' { public <init>(); }', rules)
 
 
 if __name__ == '__main__':
