@@ -179,3 +179,34 @@ requires a compatible Vulkan path and can perform differently by driver.
 Keep a known-good container and change one setting at a time. These are test
 starting points, not tested optimizations or guarantees. Never select Turnip
 for PowerVR as though it were a PowerVR driver.
+
+
+## ARMv7 controls and gameplay presets (experimental)
+
+Build `47506440300`, from commit `8c412ba`, includes the fragment-restoration
+fix plus `patches/armv7-controls-presets.patch`. The APK was built, the converter
+unit tests passed, and its packaged ARMv7 libraries and runtime assets were
+checked. It has not been tested on an actual phone. It is debug-signed with a
+public key; back up app data before installing.
+
+The existing Input Controls screen supports creating, duplicating, editing and
+exporting Winlator profiles. Its file importer now accepts native `.icp` and a
+best-effort conversion of Pojav-style JSON versions 3–8, including ordinary
+GLFW keyboard/mouse buttons and WASD sticks. Positions, sizes, styles and
+joystick behavior are approximations; drawers and launcher-specific actions are
+skipped, and unsupported expressions fall back to editable positions. MJ files
+are only supported where they actually use this Pojav format. Imports are
+bounded, validated and assigned unique names; the original file is not changed.
+
+Container details offer Recommended, Performance, Compatibility, Stability and
+Battery Saver presets with a confirmation showing the settings that will change.
+They are starting points based on RAM and existing driver defaults, not
+benchmarks or guarantees; software rendering may be extremely slow and Vulkan
+may fail. Changing a wrapper resets its configuration, including its GPU
+identity. The GPU identity list includes the NVIDIA **GT 550M** (PCI device
+0x0dd6) as well as existing RTX entries. These settings only change reported
+identity; they do not provide an NVIDIA GPU, extra VRAM, ray tracing or RTX.
+Battery Saver lowers resolution; it does not impose an FPS limit or guarantee
+battery savings. Save the container after applying a preset.
+
+APK: https://github.com/kushaladhikari982648-lgtm/winlator-for-entry-level/releases/download/armv7-test-47506440300/Winlator-11.2-ARMv7-experimental-debug.apk
