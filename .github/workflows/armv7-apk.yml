@@ -1,0 +1,89 @@
+name: ARMv7 APK from built runtime
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/2cce124c-winlator-for-entry-level']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare pinned ARMv7 source
+        run: scripts/prepare-armv7-port.sh port
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK dependencies
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;24.0.8215888' 'cmake;3.22.1' 'platforms;android-35'
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/24.0.8215888" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: armv7-assets
+          path: stage-assets
+          repository: ${{ github.repository }}
+          run-id: 47450065729
+          github-token: ${{ github.token }}
+      - name: Install ARMv7 runtime and MIDI libraries
+        run: |
+          mkdir -p port/app/src/armv7/assets
+          tar -xf stage-assets/armv7-assets.tar -C port/app/src/armv7/assets
+          cd port
+          bash armv7/scripts/fetch-fluidsynth.sh
+          test -f app/src/armv7/jniLibs/armeabi-v7a/libfluidsynth.so
+          sha256sum app/src/armv7/assets/graphics_driver/gladio-1.1.tzst | cut -c1-16 > app/src/armv7/assets/graphics_driver/gladio-1.1.id
+          sha256sum app/src/armv7/assets/rootfs_patches.tzst | cut -c1-16 > app/src/armv7/assets/rootfs_patches.id
+      - name: Prefer Google repository for Android dependencies
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('port/build.gradle')
+          text = path.read_text()
+          old = 'mavenCentral()\n        google()'
+          assert text.count(old) == 2, 'unexpected repository configuration'
+          path.write_text(text.replace(old, 'google()\n        mavenCentral()'))
+          PY
+      - name: Build ARMv7 debug APK
+        run: |
+          set -o pipefail
+          cd port
+          mkdir -p out
+          for attempt in 1 2 3; do
+            if bash ./gradlew --no-daemon --stacktrace assembleDebug -PwinlatorArch=armv7 2>&1 | tee out/gradle-armv7.log; then
+              exit 0
+            fi
+            if ! grep -q 'status code 429' out/gradle-armv7.log || [ "$attempt" = 3 ]; then
+              exit 1
+            fi
+            echo "Rate limited; retrying ($attempt/3)."
+            sleep "$((attempt * 30))"
+          done
+      - name: Report failure
+        if: failure()
+        run: test ! -f port/armv7/scripts/ci-report.sh || bash port/armv7/scripts/ci-report.sh port/out/gradle-armv7.log "ARMv7 APK" 100
+      - name: Verify APK libraries and staged runtime
+        run: python3 scripts/check-apk-armv7.py port/app/build/outputs/apk/debug/app-debug.apk port/app/src/armv7/assets
+      - name: Name debug APK
+        run: cp port/app/build/outputs/apk/debug/app-debug.apk Winlator-11.2-ARMv7-experimental-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winlator-armv7-debug
+          path: Winlator-11.2-ARMv7-experimental-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish experimental debug APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "armv7-test-${GITHUB_RUN_ID}" Winlator-11.2-ARMv7-experimental-debug.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title 'Experimental Winlator ARMv7 debug build' \
+            --notes 'Experimental 32-bit build from the pinned community ARMv7 port. Debug-signed with a public key; not a production release. Not tested on your phone. Back up existing Winlator data before installing. Source: https://github.com/Spektralnerd/winlator-app/tree/4bb18f892a400247a8f02dee78735d3fb114a633'

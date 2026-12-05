@@ -1,8 +1,6 @@
 name: Experimental ARMv7 APK
 on:
   workflow_dispatch:
-  push:
-    branches: ['arena/2cce124c-winlator-for-entry-level']
 
 permissions:
   contents: read
