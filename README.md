@@ -7,7 +7,10 @@
 		<img src="https://img.shields.io/badge/winlator-website-42a5f5?style=flat-square" />
 	</a>
 	<a href="https://github.com/brunodev85/winlator/releases">
-		<img src="https://img.shields.io/github/downloads/brunodev85/winlator/v11.2.0/total.svg?style=flat-square&label=downloads@v11.2" />
+		<img src="https://img.shields.io/github/downloads/brunodev85/winlator/v11.3.0/total.svg?style=flat-square&label=downloads@v11.3" />
+	</a>
+	<a href="https://github.com/brunodev85/winlator/releases">
+		<img src="https://img.shields.io/github/downloads/brunodev85/winlator/total.svg?style=flat-square&label=downloads@all" />
 	</a>
 	<a href="https://github.com/brunodev85/winlator/stargazers">
 		<img src="https://img.shields.io/github/stars/brunodev85/winlator?style=flat-square&logo=github&color=ffb300" />
@@ -20,7 +23,7 @@ Winlator is an Android application that lets you to run Windows (x86_64) applica
 
 # Installation
 
-1. Download and install the APK (Winlator_11.2.apk) from [GitHub Releases](https://github.com/brunodev85/winlator/releases)
+1. Download and install the APK (Winlator_11.3.apk) from [GitHub Releases](https://github.com/brunodev85/winlator/releases)
 2. Launch the app and wait for the installation process to finish
 
 ----
