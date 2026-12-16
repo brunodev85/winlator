@@ -8,6 +8,9 @@ on:
       - 'music-at-sunset-godot/**'
       - '.github/workflows/build-godot-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -51,6 +54,16 @@ jobs:
         run: |
           mkdir -p build
           godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --verbose --path music-at-sunset-godot --export-debug "Android" "$PWD/build/Music-at-Sunset.apk"
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Music at Sunset — Android
+          body: Automatically built Android APK. Download the .apk file below and install it on your device.
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: build/Music-at-Sunset.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Music-at-Sunset-Godot-Android-APK
