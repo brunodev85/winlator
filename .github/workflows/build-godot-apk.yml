@@ -12,19 +12,19 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Install Android packages
+      - name: Configure Android SDK
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/usr/local/lib/android/sdk --licenses >/dev/null || true
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/usr/local/lib/android/sdk "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
       - name: Download Godot 4.3
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
@@ -46,13 +46,12 @@ jobs:
           EOF
       - name: Import and validate project
         run: |
-          Godot_v4.3-stable_linux.x86_64 --headless --editor --path music-at-sunset-godot --quit
+          godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path music-at-sunset-godot --quit
       - name: Export Android APK
         run: |
           mkdir -p build
-          Godot_v4.3-stable_linux.x86_64 --headless --path music-at-sunset-godot --export-debug "Android" build/Music-at-Sunset.apk
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+          godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path music-at-sunset-godot --export-debug "Android" build/Music-at-Sunset.apk
+      - uses: actions/upload-artifact@v4
         with:
           name: Music-at-Sunset-Godot-Android-APK
           path: build/Music-at-Sunset.apk
