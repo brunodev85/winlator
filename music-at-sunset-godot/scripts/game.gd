@@ -173,7 +173,7 @@ func _draw() -> void:
         draw_string(ThemeDB.fallback_font, Vector2(430, 305), "ПСИХОЛОГИЧЕСКАЯ ИСТОРИЯ", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#d5a77c"))
 
 func _draw_sasha(p: Vector2) -> void:
-    draw_ellipse(p + Vector2(0, 8), Vector2(25, 7), Color(0.04, 0.04, 0.07, 0.5))
+    draw_circle(p + Vector2(0, 8), 23, Color(0.04, 0.04, 0.07, 0.5))
     draw_rect(Rect2(p + Vector2(-17, -83), Vector2(34, 55)), Color("#211f2b"))
     draw_circle(p + Vector2(0, -96), 17, Color("#d2b4a7"))
     draw_arc(p + Vector2(0, -99), 19, PI, TAU, 24, Color("#17151e"), 9)
