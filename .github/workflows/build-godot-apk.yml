@@ -1,0 +1,30 @@
+name: Build Music at Sunset (Godot Android)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [music-at-sunset-apk]
+    paths:
+      - 'music-at-sunset-godot/**'
+      - '.github/workflows/build-godot-apk.yml'
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check Godot project
+        run: godot --headless --path music-at-sunset-godot --editor --quit
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          godot --headless --path music-at-sunset-godot --export-debug "Android" build/Music-at-Sunset.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Music-at-Sunset-Godot-Android-APK
+          path: build/Music-at-Sunset.apk
+          if-no-files-found: error
