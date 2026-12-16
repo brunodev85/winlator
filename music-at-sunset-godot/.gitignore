@@ -1,0 +1,6 @@
+.godot/
+.import/
+export.cfg
+export_presets.cfg.uid
+build/
+*.tmp
