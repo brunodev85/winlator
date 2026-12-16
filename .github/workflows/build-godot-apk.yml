@@ -61,8 +61,10 @@ jobs:
         run: |
           mkdir -p build
           godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --verbose --path music-at-sunset-godot --export-debug "Android" "$PWD/build/Music-at-Sunset.apk"
-      - name: Verify APK signature
+      - name: Sign and verify APK
         run: |
+          /usr/local/lib/android/sdk/build-tools/34.0.0/apksigner sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out build/Music-at-Sunset-signed.apk build/Music-at-Sunset.apk
+          mv build/Music-at-Sunset-signed.apk build/Music-at-Sunset.apk
           /usr/local/lib/android/sdk/build-tools/34.0.0/apksigner verify --verbose --print-certs build/Music-at-Sunset.apk
           test -s build/Music-at-Sunset.apk
       - name: Publish direct APK download
