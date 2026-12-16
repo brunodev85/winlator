@@ -1,1 +1,1 @@
-Trigger Godot Android export after fixing runner setup.
+Run the corrected Godot Android export workflow.
