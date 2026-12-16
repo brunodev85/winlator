@@ -1,0 +1,1 @@
+Trigger a fresh Android APK build after repairing SDK package installation.
