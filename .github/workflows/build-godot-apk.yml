@@ -50,7 +50,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p build
-          godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path music-at-sunset-godot --export-debug "Android" build/Music-at-Sunset.apk
+          godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --verbose --path music-at-sunset-godot --export-debug "Android" "$PWD/build/Music-at-Sunset.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: Music-at-Sunset-Godot-Android-APK
