@@ -28,6 +28,13 @@ jobs:
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/usr/local/lib/android/sdk --licenses >/dev/null || true
           /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/usr/local/lib/android/sdk "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+      - name: Create Android debug keystore
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
       - name: Download Godot 4.3
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
@@ -54,12 +61,16 @@ jobs:
         run: |
           mkdir -p build
           godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --verbose --path music-at-sunset-godot --export-debug "Android" "$PWD/build/Music-at-Sunset.apk"
+      - name: Verify APK signature
+        run: |
+          /usr/local/lib/android/sdk/build-tools/34.0.0/apksigner verify --verbose --print-certs build/Music-at-Sunset.apk
+          test -s build/Music-at-Sunset.apk
       - name: Publish direct APK download
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
           name: Music at Sunset — Android
-          body: Automatically built Android APK. Download the .apk file below and install it on your device.
+          body: Automatically built and signature-verified Android debug APK for device testing.
           prerelease: true
           make_latest: false
           overwrite_files: true
