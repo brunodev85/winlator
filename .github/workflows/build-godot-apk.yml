@@ -3,7 +3,7 @@ name: Build Music at Sunset (Godot Android)
 on:
   workflow_dispatch:
   push:
-    branches: [music-at-sunset-apk]
+    branches: [godot-music-at-sunset]
     paths:
       - 'music-at-sunset-godot/**'
       - '.github/workflows/build-godot-apk.yml'
@@ -11,17 +11,46 @@ on:
 jobs:
   android:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3.0
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Check Godot project
-        run: godot --headless --path music-at-sunset-godot --editor --quit
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+      - name: Download Godot 4.3
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.3-stable_linux.x86_64
+          echo "$PWD/godot-bin" >> "$GITHUB_PATH"
+      - name: Install Android export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          unzip -q templates.tpz -d templates-unpacked
+          cp templates-unpacked/templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "/usr/local/lib/android/sdk"
+          export/android/java_sdk_path = "/usr/lib/jvm/temurin-17-jdk-amd64"
+          EOF
+      - name: Import and validate project
+        run: |
+          Godot_v4.3-stable_linux.x86_64 --headless --editor --path music-at-sunset-godot --quit
       - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --path music-at-sunset-godot --export-debug "Android" build/Music-at-Sunset.apk
+          Godot_v4.3-stable_linux.x86_64 --headless --path music-at-sunset-godot --export-debug "Android" build/Music-at-Sunset.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
