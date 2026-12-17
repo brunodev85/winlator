@@ -159,6 +159,10 @@ func _refresh()->void:
 
 func _advance()->void:
  if title_screen:
+  if line_index<line_list.size()-1:
+   line_index+=1
+   _refresh()
+   return
   title_screen=false
   room="bedroom"
   _set_lines(LINES["bedroom"])
