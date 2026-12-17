@@ -45,6 +45,7 @@ var hotspot_layer: Control
 func _ready() -> void:
  _make_world()
  _make_ui()
+ _set_room_background()
  _set_lines(LINES["intro"])
  _refresh()
 
@@ -61,6 +62,19 @@ func _make_world() -> void:
  player.z_index = 5
  add_child(player)
  player.set_meta("frames",frames)
+
+func _set_room_background() -> void:
+ var backgrounds := {
+  "bedroom":"bedroom.svg",
+  "hall":"hall.svg",
+  "kitchen":"kitchen.svg",
+  "outside":"outside.svg",
+  "train":"train.svg",
+  "uni":"uni.svg",
+  "cafe":"cafe.svg"
+ }
+ var file_name:String = backgrounds.get(room,"bedroom.svg")
+ background.texture = load(ART + file_name)
 
 func _make_ui() -> void:
  ui = CanvasLayer.new()
@@ -174,6 +188,7 @@ func _advance()->void:
   "cafe":
    _set_lines(["Конец доступного сейчас фрагмента прототипа. Сюжет главы будет подключён по полному тексту сценария."])
    return
+ _set_room_background()
  _set_lines(LINES.get(room,["..."]))
  _make_hotspots()
  _refresh()
